@@ -1,0 +1,6 @@
+{
+  "name": "Sổ Thi Đua Lớp Học",
+  "description": "Hệ thống quản lý nề nếp, chuyên cần và bảng xếp hạng thi đua tuần dành cho Giáo viên chủ nhiệm, Ban cán sự và Học sinh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
