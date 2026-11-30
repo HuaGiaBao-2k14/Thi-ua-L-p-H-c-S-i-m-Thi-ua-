@@ -8,7 +8,7 @@ import { ScoreLogsTable } from './ScoreLogsTable';
 
 export function ScoreEntryPanel() {
   const { currentUser } = useAuth();
-  const { dataset, selectedWeekId, addScoreLog, deleteScoreLog } = useClassroom();
+  const { dataset, selectedWeekId, addScoreLog, addBatchScoreLogs, deleteScoreLog } = useClassroom();
 
   const studentMap = useMemo(
     () => new Map(dataset.students.map((s) => [s.id, s])),
@@ -30,11 +30,13 @@ export function ScoreEntryPanel() {
       }}
     >
       <ScoreEntryForm
+        currentUser={currentUser}
         actorRole={currentUser?.role}
         selectedWeekId={selectedWeekId}
         students={dataset.students}
         criteria={dataset.criteria}
         onSubmitLog={addScoreLog}
+        onSubmitBatchLogs={addBatchScoreLogs}
       />
 
       <ScoreLogsTable

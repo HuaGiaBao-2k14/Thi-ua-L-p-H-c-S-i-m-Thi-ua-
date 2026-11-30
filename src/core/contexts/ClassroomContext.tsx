@@ -65,6 +65,7 @@ export interface ClassroomContextValue {
   toggleCriterionActive: (criterionId: string) => void;
   deleteCriterion: (criterionId: string) => void;
   addScoreLog: (payload: CreateScoreLogPayload) => void;
+  addBatchScoreLogs: (payloads: CreateScoreLogPayload[]) => Promise<void>;
   deleteScoreLog: (logId: string) => void;
   reviewScoreLog: (logId: string, status: Exclude<LogApprovalStatus, 'pending'>, reason?: string) => void;
   approveAllPendingInWeek: (weekId: string) => number;
@@ -335,6 +336,44 @@ export function ClassroomProvider({ children }: ClassroomProviderProps) {
     [authContext, commitDataset, notify, syncStudentWeeklyToFirestore],
   );
 
+  const addBatchScoreLogs = useCallback(
+    async (payloads: CreateScoreLogPayload[]) => {
+      const actor = authContext?.currentUser;
+      if (!actor || payloads.length === 0) return;
+
+      const newLogs: ScoreLog[] = [];
+      let nextState: ClassroomDataset | null = null;
+
+      commitDataset((prev) => {
+        let current = prev;
+        for (const payload of payloads) {
+          current = applyAddScoreLog(current, payload, actor);
+          newLogs.push(current.scoreLogs[0]);
+        }
+        nextState = current;
+        return current;
+      });
+
+      for (const log of newLogs) {
+        try {
+          await saveScoreLogToFirestore(log);
+        } catch (err) {
+          console.warn('Lỗi lưu log batch lên Firestore:', err);
+        }
+      }
+
+      if (nextState) {
+        const uniqueStudentIds = Array.from(new Set(payloads.map((p) => p.studentId)));
+        for (const studentId of uniqueStudentIds) {
+          syncStudentWeeklyToFirestore(studentId, payloads[0].weekId, nextState);
+        }
+      }
+
+      notify(`Đã ghi nhận điểm cho ${payloads.length} học sinh và tự động cập nhật Firestore.`);
+    },
+    [authContext, commitDataset, notify, syncStudentWeeklyToFirestore],
+  );
+
   const deleteScoreLog = useCallback(
     async (logId: string) => {
       let targetStudentId = '';
@@ -456,6 +495,7 @@ export function ClassroomProvider({ children }: ClassroomProviderProps) {
       toggleCriterionActive,
       deleteCriterion,
       addScoreLog,
+      addBatchScoreLogs,
       deleteScoreLog,
       reviewScoreLog,
       approveAllPendingInWeek,
@@ -465,6 +505,7 @@ export function ClassroomProvider({ children }: ClassroomProviderProps) {
       notify,
     }),
     [
+      addBatchScoreLogs,
       addScoreLog,
       approveAllPendingInWeek,
       dataset,
